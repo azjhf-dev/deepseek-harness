@@ -254,3 +254,26 @@ describe('renderToolsSdk', () => {
     expect(text).toContain('interface ToolOutputMap {}')
   })
 })
+
+describe('renderToolsSdk inline budget', () => {
+  const make = (name: string, description: string): ToolSdkSchema => ({
+    name, description,
+    parameters: { type: 'object', properties: { q: { type: 'string' } }, required: ['q'] },
+    output: { type: 'string' },
+  } as unknown as ToolSdkSchema)
+  const schemas = [make('alpha', 'first tool'), make('beta', 'x'.repeat(4000)), make('gamma', 'third tool')]
+
+  it('declares everything by default and adds no toolbox', () => {
+    const text = renderToolsSdk(schemas)
+    expect(text).toContain('beta:')
+    expect(text).not.toContain('toolbox')
+  })
+
+  it('lists tools beyond the budget by name and adds the toolbox', () => {
+    const text = renderToolsSdk(schemas, 'function-body', { inlineBudgetTokens: 100 })
+    expect(text).toContain('alpha:')
+    expect(text).not.toContain('beta: {')
+    expect(text).toContain('beta')
+    expect(text).toContain('declare const toolbox')
+  })
+})

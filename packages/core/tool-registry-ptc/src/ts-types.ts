@@ -293,6 +293,60 @@ function renderBashExample(schemas: ToolSdkSchema[]): string {
   return ` When no separate \`bash\` schema is supplied, invoke a declared \`bash\` binding inside \`run_code\`:\n\n\`run_code({ code: "${program}", description: "Show current directory" })\``
 }
 
+/** Options for {@link renderToolsSdk}. */
+export interface RenderSdkOptions {
+  /** Estimated tokens (characters / 4) for full declarations; 0 or omitted declares every tool. */
+  readonly inlineBudgetTokens?: number
+}
+
+/** Render the doc comment, argument member, and output member of one tool. */
+function renderToolMembers(schema: ToolSdkSchema): { args: string[], output: string } {
+  const args = [
+    ...docLines(schema.description, 1),
+    `${pad(1)}${renderKey(schema.name)}: ${jsonSchemaToTs(schema.parameters, 1)};`,
+  ]
+  // FIXME: Derive program return types from tool-declared adaptations, together with the binding adapter in ptc.ts.
+  const output = schema.name === 'read_image' ? 'Image'
+    : `${schema.name === 'cua' ? 'Image | ' : ''}${jsonSchemaToTs(schema.output, 1)}`
+  return { args, output: `${pad(1)}${renderKey(schema.name)}: ${output};` }
+}
+
+/**
+ * Render one tool's TypeScript declaration for `toolbox.describeTool`.
+ * @param schema - the tool schema.
+ * @returns the argument and result types as TypeScript source.
+ */
+export function renderToolDeclaration(schema: ToolSdkSchema): string {
+  const { args, output } = renderToolMembers(schema)
+  return `${args.join('\n')}\n// returns:\n${output}`
+}
+
+/**
+ * Rank tools against a query by word overlap, name matches weighted higher.
+ * @param schemas - tools to search.
+ * @param query - free-text query.
+ * @param limit - maximum results.
+ * @returns matching tools, best first, ties in name order.
+ */
+export function searchToolSchemas(
+  schemas: readonly ToolSdkSchema[], query: string, limit = 8,
+): { name: string, description: string }[] {
+  const words = query.toLowerCase().split(/[^a-z0-9]+/).filter(word => word.length > 0)
+  const scored = schemas.map(schema => {
+    const name = schema.name.toLowerCase()
+    const description = schema.description.toLowerCase()
+    let score = 0
+    for (const word of words) {
+      if (name === word) score += 6
+      else if (name.includes(word)) score += 3
+      if (description.includes(word)) score += 1
+    }
+    return { schema, score }
+  }).filter(entry => entry.score > 0)
+  scored.sort((a, b) => b.score - a.score || (a.schema.name < b.schema.name ? -1 : 1))
+  return scored.slice(0, Math.max(0, limit)).map(({ schema }) => ({ name: schema.name, description: schema.description }))
+}
+
 /**
  * Render the full `tools:sdk` prompt section: the fixed usage instructions
  * plus one `declare const tools` interface covering every given tool.
@@ -306,18 +360,29 @@ function renderBashExample(schemas: ToolSdkSchema[]): string {
  * @param programFormat - Runtime syntax selecting function-body, REPL, or Script instructions and examples.
  * @returns the complete section text.
  */
-export function renderToolsSdk(schemas: readonly ToolSdkSchema[], programFormat: PtcProgramFormat = 'function-body'): string {
+export function renderToolsSdk(
+  schemas: readonly ToolSdkSchema[],
+  programFormat: PtcProgramFormat = 'function-body',
+  options: RenderSdkOptions = {},
+): string {
   const sorted = [...schemas].sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0)
   const argsMembers: string[] = []
   const outputMembers: string[] = []
+  const budgetChars = (options.inlineBudgetTokens ?? 0) * 4
+  const omitted: string[] = []
+  let used = 0
   for (const schema of sorted) {
-    argsMembers.push(...docLines(schema.description, 1))
-    argsMembers.push(`${pad(1)}${renderKey(schema.name)}: ${jsonSchemaToTs(schema.parameters, 1)};`)
-    // FIXME: Derive program return types from tool-declared adaptations, together with the binding adapter in ptc.ts.
-    const output = schema.name === 'read_image' ? 'Image'
-      : `${schema.name === 'cua' ? 'Image | ' : ''}${jsonSchemaToTs(schema.output, 1)}`
-    outputMembers.push(`${pad(1)}${renderKey(schema.name)}: ${output};`)
+    const members = renderToolMembers(schema)
+    const size = members.args.join('\n').length + members.output.length
+    if (budgetChars > 0 && used + size > budgetChars) {
+      omitted.push(schema.name)
+      continue
+    }
+    used += size
+    argsMembers.push(...members.args)
+    outputMembers.push(members.output)
   }
+  const searchable = budgetChars > 0
   const argsMap = `interface ToolArgsMap {${argsMembers.length > 0 ? `\n${argsMembers.join('\n')}\n` : ''}}`
   const outputMap = `interface ToolOutputMap {${outputMembers.length > 0 ? `\n${outputMembers.join('\n')}\n` : ''}}`
   const declaration = [
@@ -327,10 +392,19 @@ export function renderToolsSdk(schemas: readonly ToolSdkSchema[], programFormat:
     outputMap,
     'type ToolName = keyof ToolOutputMap',
     ['declare class ToolCallError extends Error {', '  readonly name: "ToolCallError";', '  readonly toolName: ToolName;', '}'].join('\n'),
-    ['declare const tools: {', '  [K in ToolName]: (args: ToolArgsMap[K]) => Promise<ToolOutputMap[K]>;', '}'].join('\n'),
+    ['declare const tools: {', '  [K in ToolName]: (args: ToolArgsMap[K]) => Promise<ToolOutputMap[K]>;',
+      ...searchable ? ['} & {', '  [name: string]: (args: Record<string, JsonValue>) => Promise<JsonValue>;'] : [], '}'].join('\n'),
+    ...searchable ? [[
+      'declare const toolbox: {',
+      '  searchTools(args: { query: string; limit?: number }): Promise<{ name: string; description: string }[]>;',
+      '  describeTool(args: { name: string }): Promise<{ name: string; description: string; declaration: string } | undefined>;',
+      '}',
+    ].join('\n')] : [],
   ].join('\n\n')
   const jsonValue = 'type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue }'
   const instructions = renderSdkInstructions(programFormat)
   const programInstructions = renderSdkProgramInstructions()
-  return `${instructions}${renderBashExample(sorted)}\n\n${programInstructions}\n\n\`\`\`ts\n${jsonValue}\n\n${declaration}\n\`\`\``
+  const omittedNote = omitted.length === 0 ? ''
+    : `\n\nThese tools are callable as \`tools.<name>(args)\` but are not declared below. Call \`await toolbox.describeTool({ name })\` for their types and \`await toolbox.searchTools({ query })\` to find more: ${omitted.join(', ')}.`
+  return `${instructions}${renderBashExample(sorted)}\n\n${programInstructions}${omittedNote}\n\n\`\`\`ts\n${jsonValue}\n\n${declaration}\n\`\`\``
 }

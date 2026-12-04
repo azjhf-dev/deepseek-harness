@@ -5551,6 +5551,11 @@ export interface Config {
   maxSubCallsPerMinute: number
   /** Maximum overlapping concurrency-safe program subcalls. */
   maxParallelSubCalls: number
+  /**
+   * Estimated tokens (characters / 4) the SDK may spend on full tool declarations. `0` declares every tool.
+   * Tools beyond the budget are listed by name only and found with `toolbox.searchTools({ query })` / `toolbox.describeTool({ name })`.
+   */
+  sdkInlineBudgetTokens: number
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-tool-registry-ptc -->

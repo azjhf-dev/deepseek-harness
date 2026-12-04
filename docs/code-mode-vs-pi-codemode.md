@@ -18,7 +18,7 @@ dsh already ships code mode as "PTC mode" (`packages/core/tool-registry-ptc`). E
 | State between runs | `store(key, v)` / `load(key)` | `persistent-in-memory` REPL per Agent (default); lost on reset, never restored from Session |
 | Hide direct tools | `codemode.mode: only` | `ptc.yml` (native registry disabled) |
 | Call budget | timeout | timeout plus `maxSubCallsPerMinute` allowance |
-| Tool discovery | `searchTools`, `describeTool`, `describeNamespace`, `inlineBudget` (3000 tokens) | none: full SDK is placed in the system prompt |
+| Tool discovery | `searchTools`, `describeTool`, `describeNamespace`, `inlineBudget` (3000 tokens) | none upstream; `toolbox.searchTools`/`describeTool` + `sdkInlineBudgetTokens` on this branch |
 | Approvals/guards on nested calls | per tool | nested calls keep approvals, guards, dispatch logs |
 
 ## Gaps in dsh versus pi
@@ -27,10 +27,28 @@ dsh already ships code mode as "PTC mode" (`packages/core/tool-registry-ptc`). E
 2. No QuickJS/WASM option. PTC confinement depends on dsh's process sandbox policy, not an in-VM capability model.
 3. No `on` mode (direct tools and code mode side by side) via config in the shipped example; the PTC root replaces direct calls. A named program tool via `new PtcToolRegistry(ctx, { name, ... })` is the supported way to mix them.
 
-## Proposed follow-up (not implemented)
+## Implemented on this branch: tool discovery (gap 1)
 
-A `searchTools` / `describeTool` binding plus an SDK token budget in `tool-registry-ptc`, mirroring pi. It touches SDK generation (`src/ptc.ts`, `src/ts-types.ts`) and the `tools:sdk` prompt section, and needs the full test suite, which was not run here.
+New config `sdkInlineBudgetTokens` on `@deepseek-ai/dsh-tool-registry-ptc` (default `0`, which keeps today's behavior: every tool declared).
 
-## Untested
+When set above 0:
+- Full TypeScript declarations are emitted in name order until the budget (characters / 4) is used. The rest are listed by name only in the SDK section and stay callable as `tools.<name>(args)` (loosely typed).
+- Programs get a second global, `toolbox`:
+  - `await toolbox.searchTools({ query, limit? })` returns `{ name, description }[]`, ranked by word overlap (name matches count more). Simpler than pi's BM25.
+  - `await toolbox.describeTool({ name })` returns `{ name, description, declaration }` or `null`.
+- Object arguments are used because dsh bindings take one JSON argument.
 
-Preset not loaded on a live dsh. Token savings (the 2.3M to 660K claim from the source post) are unverified.
+```yaml
+- id: tool-registry-ptc
+  disabled: false
+  config:
+    sdkInlineBudgetTokens: 3000   # pi's default inlineBudget
+```
+
+Code: `src/config.ts`, `src/ts-types.ts` (`renderToolsSdk` options, `searchToolSchemas`, `renderToolDeclaration`), `src/ptc.ts` (the `toolbox` binding), `src/index.ts`.
+
+## Tested and untested
+
+- Ran: vitest for `packages/core/tool-registry-ptc` (243 tests; new specs `tests/tool-search.spec.ts` and the budget cases in `tests/ts-types.spec.ts`; the config-default assertion in `run-code.spec.ts` updated). Pure rendering and search logic only.
+- Not run: `tsc` project build (needs the full monorepo build), lint, snapshot and e2e suites, the `config-catalog` generator (that block was edited by hand), a live dsh session with a model calling `toolbox`. A runtime test (`ptc-runtime-node/tests/multi-namespace.spec.ts`) confirms the Node runtime accepts a second binding namespace and a program can call both. The full registry path with a real model is not exercised.
+- The 2.3M to 660K token claim from the source post is unverified.

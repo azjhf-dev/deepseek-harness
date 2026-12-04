@@ -293,7 +293,7 @@ describe('included PTC registry', () => {
     duplicate.register(definition)
     expect(() => duplicate.register(definition)).toThrow('tool "cua" is already registered in PTC registry "duplicate_program"')
     expect(() => new PtcToolRegistry(ctx, { ...options, config: { maxParallelSubCalls: 0 } })).toThrow()
-    expect(PtcToolRegistry.Config({})).toEqual({ maxSubCallsPerMinute: 1024, maxParallelSubCalls: 10 })
+    expect(PtcToolRegistry.Config({})).toEqual({ maxSubCallsPerMinute: 1024, maxParallelSubCalls: 10, sdkInlineBudgetTokens: 0 })
     expect(ctx.tools.get('duplicate_program')).toBeUndefined()
   })
 })

@@ -42,6 +42,7 @@ export class PtcToolRegistry implements ToolRegistry {
   private readonly pipeline: ToolExecutionPipeline
   private readonly calls: PtcCalls
   private readonly entry: ToolDefinition
+  private readonly config: Config
 
   /**
    * @param ctx - owning context: policy events, runtime and working-directory lookup, and program cleanup on disposal.
@@ -55,6 +56,7 @@ export class PtcToolRegistry implements ToolRegistry {
   ) {
     const runtime = options.runtime === undefined ? undefined : requireRuntimeLanguage(options.runtime)
     const config = Config(options.config ?? {})
+    this.config = config
     const name = options.name
     this.bindingEntries = new ToolEntries(`PTC registry "${name}"`)
     this.calls = new PtcCalls(ctx)
@@ -129,7 +131,7 @@ export class PtcToolRegistry implements ToolRegistry {
     return renderToolsSdk(this.bindings(toolStep.agent, toolStep).map(definition => ({
       ...projectToolSchema(definition, false),
       output: definition.output.schema,
-    })), runtime.programFormat)
+    })), runtime.programFormat, { inlineBudgetTokens: this.config.sdkInlineBudgetTokens })
   }
 
   /**
@@ -208,7 +210,7 @@ export { CodeRunFailedError, CodeResetFailedError } from './errors.ts'
 export type { CodeRunErrorCode } from './errors.ts'
 export type { PtcDispatchLog } from './runtime-types.ts'
 export type { PtcDispatchStartEventData, PtcDispatchEventData } from './types.ts'
-export { jsonSchemaToTs, renderToolsSdk, type ToolSdkSchema } from './ts-types.ts'
+export { jsonSchemaToTs, renderToolsSdk, renderToolDeclaration, searchToolSchemas, type RenderSdkOptions, type ToolSdkSchema } from './ts-types.ts'
 
 /** Cordis plugin name. */
 export const name = 'ptc-tool-registry'

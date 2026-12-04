@@ -33,6 +33,8 @@ import { scopeTarget } from '@deepseek-ai/dsh-scope'
 import type { PtcCalls } from './ptc-calls.ts'
 import { CodeRunFailedError, ToolCallLimitExceededError } from './errors.ts'
 import { substituteProgramImages } from './program-images.ts'
+import { renderToolDeclaration, searchToolSchemas } from './ts-types.ts'
+import type { ToolSdkSchema } from './ts-types.ts'
 import type { Config } from './config.ts'
 import type { ToolDefinition, ToolExecution, ToolExecutionFailure, ToolExecutionResult, ToolRunContext } from '@deepseek-ai/dsh-tools'
 import type {} from './types.ts'
@@ -234,7 +236,7 @@ export function createRunCodeTransport(
   calls: PtcCalls,
   entry: ProgramEntrySpec,
 ): ToolDefinition {
-  const { maxSubCallsPerMinute, maxParallelSubCalls: maxParallel } = config
+  const { maxSubCallsPerMinute, maxParallelSubCalls: maxParallel, sdkInlineBudgetTokens } = config
   const toolName = entry.name
   const getRuntime = entry.runtime
   // Retain services for log settlement after the registry context becomes inactive.
@@ -660,6 +662,32 @@ export function createRunCodeTransport(
           Object.defineProperty(functions, schema.name, { enumerable: true, value: binding(deepFreeze(schema)) })
         }
 
+        // With an SDK budget, programs can search and describe tools the prompt leaves undeclared.
+        const toolbox: Record<string, PtcBindingFunction> = Object.create(null) as Record<string, PtcBindingFunction>
+        if (sdkInlineBudgetTokens > 0) {
+          const sdkSchemas: ToolSdkSchema[] = entry.bindings(exec).map(definition => ({
+            ...projectToolSchema(definition, false),
+            output: definition.output.schema,
+          }))
+          Object.defineProperty(toolbox, 'searchTools', {
+            enumerable: true,
+            value: (args: unknown): Promise<PtcJsonValue> => {
+              const { query, limit } = (args ?? {}) as { query?: unknown, limit?: unknown }
+              return Promise.resolve(searchToolSchemas(sdkSchemas, typeof query === 'string' ? query : '',
+                typeof limit === 'number' ? limit : undefined) as PtcJsonValue)
+            },
+          })
+          Object.defineProperty(toolbox, 'describeTool', {
+            enumerable: true,
+            value: (args: unknown): Promise<PtcJsonValue> => {
+              const { name } = (args ?? {}) as { name?: unknown }
+              const found = sdkSchemas.find(schema => schema.name === name)
+              return Promise.resolve(found === undefined ? null
+                : { name: found.name, description: found.description, declaration: renderToolDeclaration(found) })
+            },
+          })
+        }
+
         try {
           let result: PtcRunResult
           try {
@@ -687,7 +715,7 @@ export function createRunCodeTransport(
                 global: 'tools',
                 functions,
                 errorClass: { name: 'ToolCallError', memberNameProperty: 'toolName' },
-              }],
+              }, ...sdkInlineBudgetTokens > 0 ? [{ global: 'toolbox', functions: toolbox }] : []],
               signal: runController.signal,
               ...cwd !== undefined ? { cwd } : {},
               ...policy !== undefined ? { sandboxPolicy: policy } : {},
