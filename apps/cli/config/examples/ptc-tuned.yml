@@ -1,0 +1,12 @@
+# Code mode (PTC) preset for coding sessions. Overlay with: dsh --patch <this file>
+# Native registry off, PTC on: the model gets one `run_code` tool and a generated
+# TypeScript SDK of every other tool. Intermediate results stay in the program.
+# Limits below are the package defaults, written out so they are easy to tune.
+- id: tool-registry-native
+  disabled: true
+
+- id: tool-registry-ptc
+  disabled: false
+  config:
+    maxSubCallsPerMinute: 1024  # per-program allowance = floor(timeoutMs/60000 * this)
+    maxParallelSubCalls: 10     # 1 = serial
