@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Synthetic case, invented data: where and when was an unlabeled photo taken?
+set -e
+export ONTO_DIR="$(mktemp -d)"; O="node $(dirname "$0")/../scripts/onto.mjs"
+$O node q1 hypothesis "IMG_0412 was taken in Harbor Town on 2019-06-14"
+$O node q2 hypothesis "IMG_0412 was taken in Ridge City"
+$O node img artifact "IMG_0412.jpg (no EXIF, no caption)"
+$O node plate artifact "Crop of car plate in IMG_0412"
+$O node cal artifact "Preview catalogue page 3 (lists IMG_0409..IMG_0420)"
+$O node log artifact "Travel log, entry 2019-06-14"
+$O node hb place "Harbor Town"
+$O node rc place "Ridge City"
+$O node trip event "Trip to Harbor Town, 2019-06-13 to 2019-06-15"
+$O claim plate registered_region "Harbor Town district" --src plate --conf 0.7 --basis observed
+$O claim img year_min 2018 --src plate --conf 0.7 --basis inferred
+$O claim cal location "Harbor Town" --src cal --conf 0.8 --basis reported
+$O claim img location "Ridge City" --src hint-forum-post --conf 0.3 --basis reported
+$O claim img location "Harbor Town" --src cal --conf 0.8 --basis reported
+$O edge img depicts hb --src plate --conf 0.6 --basis inferred
+$O edge img listed_in cal --src cal --conf 0.9
+$O edge log records trip --src log --conf 0.9 --when 2019-06-14
+$O edge trip located_in hb --src log --conf 0.9 --when 2019-06-14
+$O edge cal places_near trip --src cal --conf 0.6 --basis inferred --when 2019-06
+$O edge plate supports q1 --src plate --conf 0.7 --basis inferred
+$O edge cal supports q1 --src cal --conf 0.8
+$O edge log supports q1 --src log --conf 0.6 --basis inferred
+$O edge cal contradicts q2 --src cal --conf 0.8
+echo "--- conflicts"; $O conflicts
+echo "--- open hypotheses"; $O open
+echo "--- timeline"; $O timeline
+$O resolve q2 refuted
+echo "--- show img"; $O show img
+echo "--- open after resolving q2"; $O open

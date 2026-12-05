@@ -1,0 +1,20 @@
+--- conflicts
+CONFLICT img.location
+  Ridge City  (reported, 0.3, src hint-forum-post)
+  Harbor Town  (reported, 0.8, src cal)
+--- open hypotheses
+q1: IMG_0412 was taken in Harbor Town on 2019-06-14  (supports 3, contradicts 0)
+q2: IMG_0412 was taken in Ridge City  (supports 0, contradicts 1)
+--- timeline
+2019-06  cal -places_near-> trip  (inferred, 0.6, src cal)
+2019-06-14  log -records-> trip  (observed, 0.9, src log)
+2019-06-14  trip -located_in-> hb  (observed, 0.9, src log)
+--- show img
+img [artifact] IMG_0412.jpg (no EXIF, no caption)
+  year_min = 2018  (inferred, 0.7, src plate)
+  location = Ridge City  (reported, 0.3, src hint-forum-post)
+  location = Harbor Town  (reported, 0.8, src cal)
+  -depicts-> hb  (inferred, 0.6, src plate)
+  -listed_in-> cal  (observed, 0.9, src cal)
+--- open after resolving q2
+q1: IMG_0412 was taken in Harbor Town on 2019-06-14  (supports 3, contradicts 0)
