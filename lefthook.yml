@@ -4,6 +4,8 @@
 
 pre-commit:
   jobs:
+    - name: rules-as-tests
+      run: node .agents/rules/rules.mjs check
     - name: translation pairing (staged records)
       glob: '*.i18n.yaml'
       exclude:

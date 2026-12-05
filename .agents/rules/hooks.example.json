@@ -1,0 +1,13 @@
+{
+  "_note": "Claude-style hooks.json shape (PreToolUse/PostToolUse, command hooks, exit 2 blocks), copied from this repo's own apps/cli ACP hooks e2e. NOT run live in this fork: that e2e needs a DEEPSEEK_API_KEY. Copy to the launch cwd as hooks.json to try it, and confirm a failing rule blocks before trusting it.",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          { "type": "command", "command": "node .agents/rules/rules.mjs check --hook" }
+        ]
+      }
+    ]
+  }
+}

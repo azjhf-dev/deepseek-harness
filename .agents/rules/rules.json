@@ -1,0 +1,38 @@
+{
+  "rules": [
+    {
+      "id": "unknown-is-not-zero",
+      "type": "forbid-regex",
+      "message": "Missing data must stay NULL or flagged, never defaulted to 0. Handle the missing state explicitly.",
+      "dirs": ["packages", "apps", "scripts", "python"],
+      "exts": [".sql", ".py", ".ts", ".mjs"],
+      "exclude": ["packages/experimental"],
+      "pattern": "coalesce\\([^)]*,\\s*0\\s*\\)",
+      "severity": "error"
+    },
+    {
+      "id": "agents-md-small",
+      "type": "max-bytes",
+      "message": "Root agent file should hold local commands and hard boundaries only. Move the rest to docs fetched on demand.",
+      "file": "AGENTS.md",
+      "limit": 6144,
+      "severity": "warn"
+    },
+    {
+      "id": "glossary-terms",
+      "type": "glossary-avoid",
+      "message": "Use the glossary term, not the term it says to avoid.",
+      "glossary": "GLOSSARY.md",
+      "dirs": [".agents/skills/rules-as-tests", ".agents/rules"],
+      "exts": [".md", ".mjs"],
+      "exclude": [".agents/rules/tests"],
+      "severity": "error"
+    },
+    {
+      "id": "ontology-graph-valid",
+      "type": "ontology-check",
+      "message": "The ontology graph fails its own audit.",
+      "severity": "error"
+    }
+  ]
+}
