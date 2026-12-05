@@ -24,17 +24,18 @@ The script is a guardrail, not a notebook: a write that breaks a shape is REJECT
 
 ## Loop
 
-1. **Frame.** Add the question as one or more `hypothesis` nodes. Add every source you will use as an `artifact`.
+1. **Frame.** Add the question as one or more `hypothesis` nodes. Add every source you will use as an `artifact` with a trust tier (`--trust primary|secondary|anonymous`). Tag at ingestion: no fact derived from a source may exceed that source's ceiling (primary 1.0, secondary 0.8, anonymous 0.3, untiered 0.6).
 2. **Extract.** Read a source, then record only what it states or shows: claims and edges, `observed` or `reported`. Do not merge entities by guess. Use two nodes plus an `same_as` edge (basis inferred) until evidence settles it.
 3. **Link.** Look for shared keys across sources: names, ids, places, dates, file numbering, camera or format traits, order in a catalogue. A link from a weak key is `inferred`, conf at most 0.6.
 4. **Check.** Run `check`, `conflicts` (same node and key, different values), `timeline` and `open`. `infer` shows implied links (for example `same_as` chains) to test, not to trust. A conflict is a finding. Resolve it by getting a better source, not by deleting a claim.
-5. **Test.** Pick the hypothesis with the fewest `supports` edges and the cheapest check. Add `supports` or `contradicts` edges from the evidence. `resolve <id> supported|refuted` only when an `observed` or `reported` edge with conf 0.7 or more backs it.
+5. **Test.** Pick the hypothesis with the fewest `supports` edges and the cheapest check. Add `supports` or `contradicts` edges FROM the evidence artifact TO the hypothesis, with `--src` equal to that same artifact. `resolve <id> supported|refuted` only when an `observed` or `reported` edge with conf 0.7 or more backs it, so anonymous-tier evidence alone can never resolve one.
 6. **Report.** `export` gives the graph as text. Say what is observed, what is inferred and what is still open. Name the weakest link.
 
 ## Commands
 
 ```
-onto.mjs node <id> <artifact|actor|place|event|concept|hypothesis> <label>
+onto.mjs node <id> <artifact|actor|place|event|concept|hypothesis> <label> [--trust primary|secondary|anonymous]
+onto.mjs trust <artifact> <primary|secondary|anonymous>
 onto.mjs claim <node> <key> <value> --src S [--conf N] [--basis B]
 onto.mjs edge <from> <relation> <to> --src S [--conf N] [--basis B] [--when T]
 onto.mjs resolve <hypothesis> <supported|refuted|open>

@@ -11,7 +11,7 @@ A generic, sourced knowledge-graph skill for investigating anything that spans m
 
 | Path | What |
 |---|---|
-| `.agents/skills/ontology/SKILL.md` | The skill. About 1,150 tokens by chars/4 (1,412 real prompt tokens on Groq including a short task), well under the 3000-token inline budget. Loaded on demand like any dsh skill. |
+| `.agents/skills/ontology/SKILL.md` | The skill. About 1,250 tokens by chars/4, well under the 3000-token inline budget. Loaded on demand like any dsh skill. |
 | `.agents/skills/ontology/references/schema.md` | Record shapes, confidence guide, relations. Read only when needed. |
 | `.agents/skills/ontology/references/vocab.md` | Mapping to PROV, schema.org, SKOS, FOAF, OWL; guardrail placement. |
 | `.agents/skills/ontology/scripts/onto.mjs` | Zero-dependency Node CLI over `.ontology/graph.jsonl`: shape checks, `check`, `infer`, JSON-LD export. |
@@ -31,6 +31,14 @@ The skill body is short and points to a reference file and a script. The model l
 - Provenance (PROV): `--src` is the primary source, `--by` the extractor; JSON-LD export uses prov:hadPrimarySource and prov:wasAttributedTo.
 - OWL-lite: `infer` prints inverse, symmetric and transitive links (never stored, conf capped at 0.6).
 - Not a dsh hook: nothing in the harness calls the script automatically. The check sits at the write step, not before and after every tool call.
+
+## Source trust and evidence linking (added after the Chalef and Coyle talks)
+
+Research done through YouTube in the browser (search "ontology", then a targeted provenance search). Two talks drove this change: "Citation Needed: Provenance for LLM-Built Knowledge Graphs" (Daniel Chalef, Zep AI, AI Engineer World's Fair) and "Why Agentic Systems Need Ontologies" (Frank Coyle, UC Berkeley, AI Engineer), plus "Why Your AI Agents Get It Wrong: Ontology Explained" (Syed Humair) for the entity-resolution framing.
+
+- Trust tiers on sources (the Zep/Graphiti lineage pattern: tag the source at ingestion, every derived fact inherits the tag). `node <id> artifact <label> --trust primary|secondary|anonymous`, or `trust <id> <tier>` later. A claim or edge can never carry a confidence above the ceiling of the tier of the artifact it cites: primary 1.0, secondary 0.8, anonymous 0.3, untiered artifact 0.6 (overridable in shapes.json). An anonymous forum post can no longer be written at conf 1.0, and anonymous evidence alone can never reach the 0.7 needed to resolve a hypothesis.
+- Evidence rule: `supports` and `contradicts` run FROM the evidence artifact TO the hypothesis and `--src` must be that same artifact. Linking evidence from the entity it mentions, or citing one source while linking from another, is rejected. This is the fix for evidence linked from the wrong node.
+- `check` warns about artifacts with no tier and audits old graphs against the new caps. `show` and JSON-LD export carry the tier.
 
 ## Model
 
@@ -52,9 +60,11 @@ The video's method maps onto this: sets are artifacts, flight logs and address b
 
 Cairn and rea were not found in this repository or in the project notes, so nothing is wired to them. The skill is self-contained: it is another skill in the catalog and its data is a plain file, so it composes with anything that can read files. If "rea" is the reverse-engineering list, the same graph works for decompiling a system: artifacts are binaries and docs, edges are `calls`, `depends_on`.
 
-## Live test (Groq free tier, openai/gpt-oss-20b, one run)
+## Live test (Groq free tier, openai/gpt-oss-20b)
 
-Given the skill and three short sources (a log, an anonymous forum post, a catalogue), the model wrote 18 commands, all accepted first try, and the graph flagged the forum-vs-catalogue location conflict. Weaknesses seen: it gave the anonymous forum post conf 1.0, and linked evidence to the hypothesis from the photo instead of from the source artifact. The skill does not stop those two; a prompt rule or a stricter shape could.
+First run (before trust tiers): 18 commands, all accepted first try, but the model gave the anonymous forum post conf 1.0 and linked evidence from the photo instead of from the source artifact.
+
+Second run (after trust tiers and the evidence rule, same model, sources and zero temperature, with one correction round): round 1 wrote 13 commands, all rejected on usage because the model ordered the node arguments as `node <type> <id>`. Given the rejection messages back, round 2 wrote 16 commands, 14 accepted. The trust cap rejected the anonymous forum post at conf 0.4 (cap 0.3), including its `contradicts` edge, exactly the failure Ash reported. All evidence edges ran from the cited artifact, exactly the other failure. Final graph: `check` ok, no conflicts, the hypothesis carries two strong reported supports. New observation: the rejection messages are doing the teaching - the model corrected its own command order when shown them. The model did not re-record the forum claim at or under 0.3, though the loop allows it; low-value, but a prompt note could remind it.
 
 ## Limits
 
