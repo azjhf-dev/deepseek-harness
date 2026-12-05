@@ -8,7 +8,7 @@ Branch `build/best-of-both` of azjhf-dev/deepseek-harness. It keeps everything f
 | --- | --- |
 | Upstream deepseek-ai/deepseek-harness (MIT, ~291k stars on 2026-12-06) | `841f76d` |
 | This fork's base branch `build/ontology-skill` | `b5860d2a` |
-| Reference repo yesid-dev/transit (MIT, 13 stars on 2026-12-06) | `f64855587cd88ae589e307fbb17d8d1a38073315` |
+| Idea source repo https://github.com/yesid-dev/transit (MIT, 13 stars on 2026-12-06, not forked or copied) | `f64855587cd88ae589e307fbb17d8d1a38073315` |
 | Reference post | https://www.reddit.com/r/ChatGPTCoding/s/BcxiY6GnoL (self-reported, one author, unverified) |
 
 ## Why this base
@@ -42,3 +42,7 @@ Root `AGENTS.md` went from 19,701 bytes (upstream 841f76d) to 4,694 bytes, under
 - Dropped from root only as duplicates of linked docs: the package layout tree and the long explanations of some conventions. No rule was deleted; each is still in the full file.
 - This diverges from upstream's root file. To take upstream changes, merge them into `agents-full.md` and re-trim.
 - Checks: `rules.mjs check` 0 errors 0 warnings; rules tests 4 of 4 pass; `git diff --check` clean. The upstream gates (`doc-sync`, `verify-doc-budgets`) were not run because dependencies are not installed here.
+
+## Using this branch
+
+A ready prompt for dsh Creator mode is in [docs/creator-mode-prompt.md](docs/creator-mode-prompt.md).
