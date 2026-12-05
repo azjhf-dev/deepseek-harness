@@ -405,6 +405,6 @@ export function renderToolsSdk(
   const instructions = renderSdkInstructions(programFormat)
   const programInstructions = renderSdkProgramInstructions()
   const omittedNote = omitted.length === 0 ? ''
-    : `\n\nThese tools are callable as \`tools.<name>(args)\` but are not declared below. Call \`await toolbox.describeTool({ name })\` for their types and \`await toolbox.searchTools({ query })\` to find more: ${omitted.join(', ')}.`
+    : `\n\nIMPORTANT: more tools exist than are declared below. If the tool you need is not declared below, do NOT guess or approximate a name. First call \`await toolbox.searchTools({ query })\` describing what you need, pick the exact name it returns, and call \`await toolbox.describeTool({ name })\` for its arguments before calling \`tools.<name>(args)\`. Undeclared tools (names only): ${omitted.join(', ')}.`
   return `${instructions}${renderBashExample(sorted)}\n\n${programInstructions}${omittedNote}\n\n\`\`\`ts\n${jsonValue}\n\n${declaration}\n\`\`\``
 }
