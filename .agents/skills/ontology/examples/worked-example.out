@@ -18,3 +18,15 @@ img [artifact] IMG_0412.jpg (no EXIF, no caption)
   -listed_in-> cal  (observed, 0.9, src cal)
 --- open after resolving q2
 q1: IMG_0412 was taken in Harbor Town on 2019-06-14  (supports 3, contradicts 0)
+--- guardrails: these writes must be REJECTED
+onto: REJECTED: depicts: from must be artifact, got place; depicts: to must be place|actor|event|concept, got artifact
+onto: REJECTED: same_as conf 0.9 above cap 0.6; same_as must be basis inferred unless --proved SRC names a source that states identity
+onto: REJECTED: supports: from must be artifact|event|actor|place|concept, got hypothesis; supports: to must be hypothesis, got artifact
+onto: REJECTED: missing src
+--- check
+ok: no shape violations
+--- infer (printed, never stored)
+hb -depicted_in-> img  (inferred 0.6, inverse)
+cal -lists-> img  (inferred 0.6, inverse)
+trip -recorded_by-> log  (inferred 0.6, inverse)
+hb -contains-> trip  (inferred 0.6, inverse)

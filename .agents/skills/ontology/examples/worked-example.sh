@@ -31,3 +31,11 @@ echo "--- timeline"; $O timeline
 $O resolve q2 refuted
 echo "--- show img"; $O show img
 echo "--- open after resolving q2"; $O open
+echo "--- guardrails: these writes must be REJECTED"
+$O edge hb depicts img --src plate || true                                    # wrong direction/types
+$O edge img same_as plate --src plate --conf 0.9 --basis observed || true     # same_as must be inferred, conf cap 0.6
+$O edge q1 supports img --src plate || true                                   # wrong types
+$O claim img location Nowhere || true                                         # no source
+$O resolve q1 supported || true                                               # ok: strong observed edge exists (cal supports q1, reported 0.8)
+echo "--- check"; $O check
+echo "--- infer (printed, never stored)"; $O infer
