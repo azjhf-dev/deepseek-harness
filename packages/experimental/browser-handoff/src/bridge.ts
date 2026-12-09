@@ -1,6 +1,7 @@
 /** Connects one page to the control registry and the annotation tray. @module */
 
 import { readFileSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
 import { buildPacket, type AnnotationPacket, type AnnotationTray, type RawAnnotation, type Rect, type ScreenshotRef } from './annotation.ts'
 import type { ControlRegistry } from './control.ts'
 
@@ -13,8 +14,14 @@ export interface PageLike {
   url(): string
 }
 
-/** Page script source, read once. */
+/** Page script template, read once. Contains a nonce placeholder; use {@link annotatorSource}. */
 export const ANNOTATOR_SOURCE: string = readFileSync(new URL('./annotator-page.js', import.meta.url), 'utf8')
+
+/** Page script with a per-attachment nonce; the host ignores binding calls that lack it. */
+export function annotatorSource(nonce: string): string {
+  if (!/^[\w-]{8,64}$/u.test(nonce)) throw new Error('invalid nonce')
+  return ANNOTATOR_SOURCE.replace('__DSH_NONCE__', nonce)
+}
 
 /** Largest message the page may post. A page that exceeds it is ignored. */
 export const MAX_MESSAGE_BYTES = 64_000
@@ -48,6 +55,7 @@ export function clipFor(rect: Rect, viewport: { width: number, height: number })
 export class HandoffBridge {
   readonly #page: PageLike
   readonly #o: BridgeOptions
+  readonly #nonce = randomUUID()
 
   constructor(page: PageLike, options: BridgeOptions) {
     this.#page = page
@@ -58,8 +66,9 @@ export class HandoffBridge {
   async attach(): Promise<void> {
     this.#o.control.open(this.#o.tabId)
     await this.#page.exposeBinding('__dshAnnotate', (_source, payload) => this.#receive(payload))
-    await this.#page.addInitScript({ content: ANNOTATOR_SOURCE })
-    await this.#page.evaluate(ANNOTATOR_SOURCE)
+    const source = annotatorSource(this.#nonce)
+    await this.#page.addInitScript({ content: source })
+    await this.#page.evaluate(source)
     await this.syncStatus()
   }
 
@@ -76,8 +85,9 @@ export class HandoffBridge {
 
   async #receive(payload: string): Promise<void> {
     if (typeof payload !== 'string' || payload.length > MAX_MESSAGE_BYTES) return
-    let msg: { type?: string, raw?: RawAnnotation, screenshot?: boolean }
+    let msg: { type?: string, n?: string, raw?: RawAnnotation, screenshot?: boolean }
     try { msg = JSON.parse(payload) as typeof msg } catch { return }
+    if (msg.n !== this.#nonce) return
     if (msg.type !== 'annotation' || msg.raw === undefined || typeof msg.raw !== 'object') return
     const raw = msg.raw
     try {

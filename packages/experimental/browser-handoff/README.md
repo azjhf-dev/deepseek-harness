@@ -58,7 +58,7 @@ pnpm vitest run packages/experimental/browser-handoff/tests/control.spec.ts pack
 DSH_BROWSER_EXECUTABLE=/usr/bin/google-chrome pnpm vitest run packages/experimental/browser-handoff/tests/bridge.e2e.ts
 ```
 
-Last run (Chrome 157, Playwright core 1.61.1, Vitest 4.1.11, Node 22 in a scratch install): 18 passed. The end-to-end test drives real Chrome through hover, click, typing and the Add button for an element, a region and a password input, and checks the packets, the withheld secrets and the control-state refusals.
+Last run (Chrome 157, Playwright core 1.61.1, Vitest 4.1.11, Node 22 in a scratch install): 19 passed. `tests/electron-adapter.e2e.ts` runs the Electron CDP adapter (`DebuggerPage`) against real Chrome through a Playwright CDPSession wrapped in the `webContents.debugger` shape, and checks that a binding call without the per-attach nonce is ignored. The end-to-end test drives real Chrome through hover, click, typing and the Add button for an element, a region and a password input, and checks the packets, the withheld secrets and the control-state refusals.
 
 ## Dependencies
 
@@ -66,7 +66,9 @@ Last run (Chrome 157, Playwright core 1.61.1, Vitest 4.1.11, Node 22 in a scratc
 
 ## Known limits
 
-- **Not wired into the app yet.** There is no Cordis plugin, no client toolbar and no host-to-client channel. The sidebar tab still has no Take over, Hand back or Annotate buttons, and the composer does not receive the rendered block. The next step is a client plugin on `ui-sidebar-browser` plus a Host service that owns the `ControlRegistry` and the bridge. See [docs/SPEC.md](docs/SPEC.md).
+- **Desktop wiring is written blind.** The main-process module (`apps/desktop/src/browser-handoff-main.ts`), IPC channels, preload bridge, `ui-sidebar-browser` frame/controller/toolbar/composer sink and four locale keys per language exist as source, but they were never compiled or run: the repo needs Node 24, pnpm 11 and a full install, and there is no desktop to launch here. Only the core package and the CDP adapter (against real Chrome) are tested. Expect type or lint errors on the first real build. New locale keys are English in ja/es/fr/de/ru/pt and need translation.
+- **The agent is not yet gated.** `ControlRegistry` in main tracks who holds the tab, but nothing in the agent's tool path calls `guardBrowserTool`, and the agent's Playwright MCP is not attached to the Sidebar guest. Sharing one tab between the agent and the human needs the guest exposed over a CDP endpoint (Electron `remote-debugging-port` exposes every WebContents, including the app window, to local processes) or a proxy. That is a security decision and is not implemented.
+- **Dependency edits need a lockfile refresh.** `apps/desktop` and `ui-sidebar-browser` gained workspace dependencies (this package, and `ui-conversation`). `pnpm-lock.yaml` is unchanged.
 - **Not built with Creator mode.** Creator mode needs a DeepSeek API key and a running app. This package was written by hand against the repo's conventions and the `dsh-doc` skill's plugin guidance.
 - **Not run in the full monorepo.** The repo wants Node 24 and pnpm 11 and a full install. The tests ran in a small scratch install on Node 22, and `tsc --strict --noUncheckedIndexedAccess --exactOptionalPropertyTypes` passes on `src/`. `pnpm-lock.yaml` is unchanged because the lockfile was not regenerated; run `pnpm install` before `pnpm run hygiene`.
 - No `README.zh.md`, `README.i18n.yaml` or locale files, so the repo's `doc-sync` and translation-pairing gates will flag this package until they are added.

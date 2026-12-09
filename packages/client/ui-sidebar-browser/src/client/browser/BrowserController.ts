@@ -2,7 +2,7 @@
 import { createSnapshotStore, type BoundActions, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { TabId } from '@deepseek-ai/dsh-client-ui-dockkit/client'
 import type { HostObservable } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type { BrowserFrameState } from './BrowserFrame.ts'
+import type { BrowserAnnotation, BrowserFrameState } from './BrowserFrame.ts'
 import type { BrowserPage, BrowserPageFactory } from './BrowserPage.ts'
 import { currentBrowserTarget, type BrowserTabState } from './BrowserPersistence.ts'
 import type { BrowserStore } from './store.ts'
@@ -26,6 +26,8 @@ export interface BrowserControllerOptions {
   readonly actions: BoundActions<BrowserStore>
   readonly createPage: BrowserPageFactory
   readonly openTab: (url: string) => void
+  /** Receives annotations for the owning Session's composer; returns false when it cannot accept them. */
+  readonly annotationSink?: (annotation: BrowserAnnotation) => boolean
 }
 
 /** Owns input validation and page lifetime without inspecting the carrier type. */
@@ -70,7 +72,19 @@ export class BrowserController implements HostObservable<BrowserControllerState>
         addressRevision: current.addressRevision + Number(changed) })
     })
     options.signal.addEventListener('abort', this.abort, { once: true })
+    const unsubscribeAnnotations = this.page.frame.handoff?.onAnnotation((annotation) => {
+      const accepted = options.annotationSink?.(annotation) ?? false
+      if (!accepted) console.warn('Browser annotation was not added: the composer cannot accept it right now')
+    })
+    if (unsubscribeAnnotations !== undefined) options.signal.addEventListener('abort', unsubscribeAnnotations, { once: true })
   }
+
+  /** @returns whether this carrier can share the tab with the agent. */
+  get handoffAvailable(): boolean { return this.page.frame.handoff !== undefined }
+  /** @param driver - `human` takes over; `agent` hands back. */
+  setDriver(driver: 'agent' | 'human'): void { this.page.frame.handoff?.setDriver(driver) }
+  /** @param on - annotator visibility. */
+  setAnnotating(on: boolean): void { this.page.frame.handoff?.setAnnotating(on) }
 
   /** @returns immutable state for the common toolbar. */
   getSnapshot = (): BrowserControllerState => this.store.getSnapshot()
@@ -202,6 +216,12 @@ export interface BrowserInjected {
   reload(tabId: TabId): void
   /** @param tabId - owning tab. @param enabled - provider's optional sandbox control. */
   setSandbox(tabId: TabId, enabled: boolean): void
+  /** @param tabId - owning tab. @returns whether take-over and annotation exist for it. */
+  handoffAvailable(tabId: TabId): boolean
+  /** @param tabId - owning tab. @param driver - new holder. */
+  setDriver(tabId: TabId, driver: 'agent' | 'human'): void
+  /** @param tabId - owning tab. @param on - annotator visibility. */
+  setAnnotating(tabId: TabId, on: boolean): void
 }
 
 /**
@@ -212,7 +232,7 @@ export interface BrowserInjected {
  * @returns tab callbacks.
  */
 export function createBrowserControllers(actions: BoundActions<BrowserStore>, createPage: BrowserPageFactory,
-  isTabOpen: (tabId: TabId) => boolean): BrowserInjected {
+  isTabOpen: (tabId: TabId) => boolean, annotationSink?: (annotation: BrowserAnnotation) => boolean): BrowserInjected {
   let currentActions = actions
   const controllers = new Map<TabId, {
     readonly signal: AbortSignal
@@ -231,7 +251,8 @@ export function createBrowserControllers(actions: BoundActions<BrowserStore>, cr
           held.signal.removeEventListener('abort', held.forget)
           void held.controller.dispose()
         }
-        const created = new BrowserController({ ...request, actions: currentActions, createPage })
+        const created = new BrowserController({ ...request, actions: currentActions, createPage,
+          ...(annotationSink === undefined ? {} : { annotationSink }) })
         const forget = (): void => {
           controllers.delete(tabId)
           // Plugin unload also aborts occurrences; only layout removal deletes saved navigation.
@@ -263,5 +284,8 @@ export function createBrowserControllers(actions: BoundActions<BrowserStore>, cr
     goForward: (id) => { controller(id)?.goForward() },
     reload: (id) => { controller(id)?.reload() },
     setSandbox: (id, enabled) => { controller(id)?.setSandbox(enabled) },
+    handoffAvailable: id => controller(id)?.handoffAvailable ?? false,
+    setDriver: (id, driver) => { controller(id)?.setDriver(driver) },
+    setAnnotating: (id, on) => { controller(id)?.setAnnotating(on) },
   }
 }

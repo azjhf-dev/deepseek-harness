@@ -26,9 +26,30 @@ export interface BrowserSandboxControl {
   setEnabled(enabled: boolean): void
 }
 
+/** Who holds the tab, and the annotator switch; present only on carriers that can share a tab (Electron). */
+export interface BrowserHandoffControl {
+  /** @param driver - `human` takes over, `agent` hands back. */
+  setDriver(driver: 'agent' | 'human'): void
+  /** @param on - show or hide the in-page annotator. */
+  setAnnotating(on: boolean): void
+  /** @param listener - receives bounded annotations. @returns unsubscribe callback. */
+  onAnnotation(listener: (annotation: BrowserAnnotation) => void): () => void
+}
+
+/** Annotation ready for the composer. */
+export interface BrowserAnnotation {
+  readonly id: string
+  readonly label: string
+  readonly title: string
+  readonly comment: string
+  readonly text: string
+}
+
 /** Navigation owns page lifetime; mounting and hiding belong to BrowserPresentation. */
 export interface BrowserFrame extends HostObservable<BrowserFrameState> {
   readonly sandbox?: BrowserSandboxControl
+  /** Absent on carriers that cannot be shared with the agent. */
+  readonly handoff?: BrowserHandoffControl
   /** @param target - validated HTTP(S) address; loading failures are published in state. */
   loadUrl(target: BrowserTarget): void
   /** Move backward when the provider reports an available entry. */
