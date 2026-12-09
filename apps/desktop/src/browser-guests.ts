@@ -42,6 +42,19 @@ export class DesktopBrowserGuests {
   }
 
   /**
+   * Resolve a lease's live guest for the window that owns it.
+   * @param owner - authenticated IPC sender.
+   * @param id - lease received over IPC.
+   * @returns the guest, or undefined while it is not yet attached or already destroyed.
+   */
+  guestOf(owner: WebContents, id: unknown): WebContents | undefined {
+    if (typeof id !== 'string') return undefined
+    const lease = this.leases.get(id as DesktopBrowserLeaseId)
+    if (lease === undefined || lease.owner !== owner) return undefined
+    return lease.guest === undefined || lease.guest.isDestroyed() ? undefined : lease.guest
+  }
+
+  /**
    * Release only a lease issued to this application window; workspace storage survives.
    * @param owner - authenticated IPC sender.
    * @param id - lease received over IPC.

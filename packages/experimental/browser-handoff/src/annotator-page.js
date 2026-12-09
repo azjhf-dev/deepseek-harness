@@ -4,7 +4,8 @@
 (() => {
   if (window.__dshAnnotator) return
   const HOST_ID = 'dsh-annotator-host'
-  const post = (msg) => { try { return window.__dshAnnotate && window.__dshAnnotate(JSON.stringify(msg)) } catch { /* binding gone */ } }
+  const NONCE = '__DSH_NONCE__'
+  const post = (msg) => { try { msg.n = NONCE; return window.__dshAnnotate && window.__dshAnnotate(JSON.stringify(msg)) } catch { /* binding gone */ } }
   let active = false, drag = null, hovered = null, pending = null, status = 'agent'
   const host = document.createElement('div')
   host.id = HOST_ID

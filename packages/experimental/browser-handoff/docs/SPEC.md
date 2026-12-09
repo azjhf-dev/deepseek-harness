@@ -27,11 +27,12 @@ Status: **done** = in this package and tested; **core** = logic done, no UI; **t
 | Console and network logs to the agent | no | yes (sanitized) | todo (Chrome DevTools MCP already offers them) |
 | Device toolbar, history, downloads, clear data | yes | partial | todo |
 | Real-browser bridge with existing logins | WebBridge / Browser Extension | Chrome via DevTools MCP | upstream `attach` mode covers it |
-| UI toolbar (Take over, Hand back, Annotate, camera) | yes | yes | **todo**: client plugin on `ui-sidebar-browser` |
-| Host service owning registry, bridge, tray | internal | internal | **todo**: Cordis plugin |
+| UI toolbar (Take over, Hand back, Annotate) | yes | yes | written, **unverified** (no desktop build): `BrowserBody.tsx`; camera button not built |
+| Main-process service owning registry, bridge, tray | internal | internal | written, **unverified**: `apps/desktop/src/browser-handoff-main.ts`; core and CDP adapter tested on real Chrome |
+| Annotation into the composer | yes | yes | written, **unverified**: `insertQuote` with a readable chip, full bounded packet on send |
 
 ## Next build steps, in order
 
-1. Host Cordis plugin `experimental-browser-handoff`: holds `ControlRegistry` per Session, attaches `HandoffBridge` to the CDP page, wraps the Playwright MCP tool calls with `guardBrowserTool`, calls `beginTurn` on agent turn start.
-2. Client plugin: toolbar buttons on `ui-sidebar-browser`, annotation chips in the composer dock, the `renderPackets` block appended on send. Build it with Creator mode once a DeepSeek key is available.
+1. Build and run the desktop app on Node 24 and fix whatever the blind wiring breaks.
+2. Gate the agent: attach its Playwright MCP to the Sidebar guest (needs a CDP endpoint decision), wrap tool calls with `guardBrowserTool`, call `beginTurn` at agent turn start, and append the hand-back note on the next turn.
 3. Screenshot masking for sign-in and payment frames; agent cursor; recordings.

@@ -37,7 +37,7 @@ export interface RawAnnotation {
 }
 
 /** Screenshot reference. Bytes stay on disk or in the attachment store; the packet carries only the handle. */
-export interface ScreenshotRef { attachmentId: string, mime: 'image/png' | 'image/jpeg', bytes: number }
+export interface ScreenshotRef { attachmentId: string, mime: 'image/png' | 'image/jpeg', bytes: number, /** Absolute file path the agent can open, when the host wrote one. */ path?: string }
 
 /** What the composer receives. */
 export interface AnnotationPacket {
@@ -203,7 +203,7 @@ export function renderPackets(packets: readonly AnnotationPacket[], handBack?: {
     if (p.text !== undefined) lines.push(`text: ${esc(p.text)}`)
     if (p.html !== undefined) lines.push(`html: ${esc(p.html)}`)
     if (p.styles !== undefined) lines.push(`styles: ${esc(Object.entries(p.styles).map(([k, v]) => `${k}=${v}`).join('; '))}`)
-    if (p.screenshot !== undefined) lines.push(`screenshot: attachment ${esc(p.screenshot.attachmentId)}`)
+    if (p.screenshot !== undefined) lines.push(`screenshot: ${p.screenshot.path === undefined ? `attachment ${esc(p.screenshot.attachmentId)}` : `file ${esc(p.screenshot.path)}`}`)
     if (p.truncated.length > 0) lines.push(`partial: ${esc(p.truncated.join(', '))} shortened or withheld`)
     lines.push('</browser-annotation>')
   })

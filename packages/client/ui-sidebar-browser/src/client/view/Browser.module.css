@@ -247,3 +247,13 @@
   flex: 0 0 auto;
   margin-right: 4px;
 }
+
+.handoffOn {
+  background: var(--dsh-surface-selected, rgba(80, 120, 255, 0.16));
+}
+
+.handoffNotice {
+  margin: 0;
+  padding: 4px 10px;
+  font-size: 12px;
+}

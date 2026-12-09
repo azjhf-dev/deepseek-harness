@@ -45,7 +45,7 @@ function useBrowserDraft(url: string | undefined, revision: number): readonly [s
 
 /** Render provider-neutral navigation state and optional controls. */
 export function BrowserBody(props: BrowserBodyProps): ReactNode {
-  const { mount, loadUrl, restore, goBack, goForward, reload, setSandbox, useBrowserState, useStore, useTabInfo, t } = props
+  const { mount, loadUrl, restore, goBack, goForward, reload, setSandbox, handoffAvailable, setDriver, setAnnotating, useBrowserState, useStore, useTabInfo, t } = props
   const { tab } = useTabInfo()
   useEffect(() => tab.actions.bindCommands({ refresh: () => { reload(tab.id) } }), [tab.actions, tab.id, reload])
   const saved = useStore(state => state.byTab[tab.id])
@@ -53,6 +53,8 @@ export function BrowserBody(props: BrowserBodyProps): ReactNode {
   const initialUrl = useRef(tab.navigation.params?.url)
   const viewportId = useId()
   const [mountEpoch, setMountEpoch] = useState(0)
+  const [human, setHuman] = useState(false)
+  const [annotating, setAnnotatingState] = useState(false)
   const state = useBrowserState(tab.id)
   const frame = state?.frame ?? EMPTY_FRAME
   const restoreTarget = state === undefined ? currentBrowserTarget(initial.current) : state.restoreTarget
@@ -99,6 +101,22 @@ export function BrowserBody(props: BrowserBodyProps): ReactNode {
         <button type="button" className={css.tool} aria-label={t('external')} title={t('external')} disabled={externalUrl === undefined}
           onClick={externalUrl === undefined ? undefined : () => { window.open(externalUrl, '_blank', 'noopener,noreferrer') }}
         ><IconRightUpOutlineRegular size={14} /></button>
+        {handoffAvailable(tab.id) && <>
+          <button type="button" className={[css.tool, human ? css.handoffOn : ''].join(' ')}
+            aria-label={t(human ? 'handoff.handBack' : 'handoff.takeOver')} title={t(human ? 'handoff.handBack' : 'handoff.takeOver')}
+            aria-pressed={human} disabled={mountEpoch === 0}
+            onClick={() => {
+              const next = !human
+              setDriver(tab.id, next ? 'human' : 'agent')
+              setHuman(next)
+              if (!next && annotating) { setAnnotating(tab.id, false); setAnnotatingState(false) }
+            }}
+          >{human ? '↩' : '✋'}</button>
+          <button type="button" className={[css.tool, annotating ? css.handoffOn : ''].join(' ')}
+            aria-label={t('handoff.annotate')} title={t('handoff.annotate')} aria-pressed={annotating} disabled={mountEpoch === 0}
+            onClick={() => { const next = !annotating; setAnnotating(tab.id, next); setAnnotatingState(next) }}
+          >✎</button>
+        </>}
         {sandboxed !== undefined && <button
           type="button"
           className={[css.tool, sandboxed ? '' : css.sandboxOff].join(' ')}
@@ -108,6 +126,7 @@ export function BrowserBody(props: BrowserBodyProps): ReactNode {
           onClick={() => { setSandbox(tab.id, !sandboxed) }}
         ><SandboxPolicyIcon sandboxed={sandboxed} /></button>}
       </form>
+      {human && <div className={css.handoffNotice} role="status">{t('handoff.held')}</div>}
       {sandboxed === false && <div className={css.sandboxWarning} role="status">{t('sandbox.warning')}</div>}
       {error !== undefined && <div className={css.failure} role="status">{error.code !== undefined && error.description !== undefined
         ? t('load.failed.detail', { code: String(error.code), description: error.description })

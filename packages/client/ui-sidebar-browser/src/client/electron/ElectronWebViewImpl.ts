@@ -2,7 +2,7 @@
 import { createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { DesktopBrowserBridge, DesktopBrowserLeaseId } from '../../types.ts'
 import type { ElectronWebviewPresentation, WebviewElement } from './ElectronWebviewPresentation.ts'
-import { emptyBrowserFrame, type BrowserFrame, type BrowserFrameState, type BrowserLoadError } from '../browser/BrowserFrame.ts'
+import { emptyBrowserFrame, type BrowserAnnotation, type BrowserFrame, type BrowserHandoffControl, type BrowserFrameState, type BrowserLoadError } from '../browser/BrowserFrame.ts'
 import type { BrowserPageOptions } from '../browser/BrowserPage.ts'
 import { browserAddressCheckpoint, currentBrowserTarget } from '../browser/BrowserPersistence.ts'
 import { parseBrowserAddress, type BrowserTarget } from '../browser/url.ts'
@@ -30,6 +30,9 @@ export class ElectronWebViewImpl implements BrowserFrame {
   private disposal: Promise<void> | undefined
   private attachment: AbortController | undefined
   private readonly releases = new Set<Promise<void>>()
+  private readonly annotationListeners = new Set<(annotation: BrowserAnnotation) => void>()
+  /** Present only when the desktop build exposes the handoff bridge. */
+  readonly handoff: BrowserHandoffControl | undefined
 
   /**
    * @param options - saved address, persistence and source-tab opening callback.
@@ -42,6 +45,21 @@ export class ElectronWebViewImpl implements BrowserFrame {
     private readonly presentation: ElectronWebviewPresentation) {
     this.checkpoint = currentBrowserTarget(options.initial)
     this.store = createSnapshotStore(emptyBrowserFrame())
+    const handoffBridge = bridge.handoff
+    this.handoff = handoffBridge === undefined ? undefined : {
+      setDriver: (driver) => {
+        const lease = this.lease
+        if (lease !== undefined) void handoffBridge.setDriver(lease, driver).catch((error: unknown) => { this.commandFailed(error) })
+      },
+      setAnnotating: (on) => {
+        const lease = this.lease
+        if (lease !== undefined) void handoffBridge.setAnnotating(lease, on).catch((error: unknown) => { this.commandFailed(error) })
+      },
+      onAnnotation: (listener) => {
+        this.annotationListeners.add(listener)
+        return () => { this.annotationListeners.delete(listener) }
+      },
+    }
   }
 
   /** @returns immutable carrier-neutral navigation state. */
@@ -156,6 +174,13 @@ export class ElectronWebViewImpl implements BrowserFrame {
       if (this.element === element && !signal.aborted) this.options.openRequested(url)
     })
     signal.addEventListener('abort', unsubscribeOpen, { once: true })
+    if (this.bridge.handoff !== undefined) {
+      const unsubscribeAnnotation = this.bridge.handoff.onAnnotation(reservation.lease, (annotation) => {
+        if (this.element !== element || signal.aborted) return
+        for (const listener of [...this.annotationListeners]) listener(annotation)
+      })
+      signal.addEventListener('abort', unsubscribeAnnotation, { once: true })
+    }
     element.addEventListener('dom-ready', () => {
       this.ready = true
       this.observe(this.store.getSnapshot().address !== 'requested')
