@@ -1,0 +1,35 @@
+{
+  "name": "@deepseek-ai/dsh-experimental-browser-handoff",
+  "description": "Experimental shared-tab control (agent, human take-over, hand-back) and element annotation packets for the dsh built-in browser",
+  "version": "0.2.3-alpha.3",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/azjhf-dev/deepseek-harness.git",
+    "directory": "packages/experimental/browser-handoff"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "src"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "playwright-core": "1.61.1"
+  }
+}
