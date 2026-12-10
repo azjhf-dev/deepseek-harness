@@ -31,6 +31,15 @@ dsh already has two browser halves that do not talk to each other: the right-sid
 
 Feature-by-feature comparison with Kimi Code Desktop and Antigravity, including what is not built yet: [docs/SPEC.md](docs/SPEC.md).
 
+## Design decisions (made without asking Ash, per his standing rule)
+
+**react-grab: skipped.** aidenybai/react-grab (MIT, 7.7k stars) clears the 1k "use as base" bar, but it is a React dev-dependency that copies element and React-component context for the developer's own app. It cannot annotate an arbitrary page the agent or the user visits, has no comment/region/screenshot packet and no hand-off. Using it as the base would mean rebuilding everything around it. Ideas were taken from it (element context shape); no code. agentation (5.6k stars) was avoided: PolyForm Shield is not an open-source license. Overridable if Ash disagrees.
+
+**Tab sharing: separate agent browser, not a CDP proxy.** Options were (a) expose the Sidebar guest to the agent's Playwright MCP over a loopback CDP endpoint or proxy, or (b) let the agent keep its own browser and keep the Sidebar for the human.
+- (a) Electron's `remote-debugging-port` exposes every WebContents, including the app window, to any local process. A filtering proxy must emulate browser-level CDP (Target.* domains) well enough for Playwright to attach, and break-proofing that across Electron and Playwright upgrades is the ongoing cost. Security surface plus maintenance.
+- (b) Uses what upstream already ships (Playwright MCP launching or attaching to its own Chrome). `HandoffBridge` and `guardBrowserTool` work on that Playwright page unchanged; this is the path the real-Chrome tests exercise. Take over and hand back gate the agent's tool calls, and the in-page status pill and annotator are injected into that browser. The Sidebar tab stays the human's browser, with the same annotator through `DebuggerPage`.
+- Chosen: (b). Cost: the agent and the Sidebar guest are not literally one tab, so the human takes over by using the agent's (headed) browser window, not the Sidebar tab. If a literal shared Sidebar tab is wanted later, (a) can be added behind an opt-in flag without changing the core.
+
 ## Use it
 
 ```ts
@@ -67,7 +76,7 @@ Last run (Chrome 157, Playwright core 1.61.1, Vitest 4.1.11, Node 22 in a scratc
 ## Known limits
 
 - **Desktop wiring is written blind.** The main-process module (`apps/desktop/src/browser-handoff-main.ts`), IPC channels, preload bridge, `ui-sidebar-browser` frame/controller/toolbar/composer sink and four locale keys per language exist as source, but they were never compiled or run: the repo needs Node 24, pnpm 11 and a full install, and there is no desktop to launch here. Only the core package and the CDP adapter (against real Chrome) are tested. Expect type or lint errors on the first real build. New locale keys are English in ja/es/fr/de/ru/pt and need translation.
-- **The agent is not yet gated.** `ControlRegistry` in main tracks who holds the tab, but nothing in the agent's tool path calls `guardBrowserTool`, and the agent's Playwright MCP is not attached to the Sidebar guest. Sharing one tab between the agent and the human needs the guest exposed over a CDP endpoint (Electron `remote-debugging-port` exposes every WebContents, including the app window, to local processes) or a proxy. That is a security decision and is not implemented.
+- **The agent is not yet gated.** `ControlRegistry` tracks who holds the tab, but nothing in the agent tool path calls `guardBrowserTool` yet, and `beginTurn` is not called at turn start. This needs a Host plugin around the Playwright MCP calls (see "Design decisions": the agent uses its own browser, so no CDP exposure of the Sidebar is needed).
 - **Dependency edits need a lockfile refresh.** `apps/desktop` and `ui-sidebar-browser` gained workspace dependencies (this package, and `ui-conversation`). `pnpm-lock.yaml` is unchanged.
 - **Not built with Creator mode.** Creator mode needs a DeepSeek API key and a running app. This package was written by hand against the repo's conventions and the `dsh-doc` skill's plugin guidance.
 - **Not run in the full monorepo.** The repo wants Node 24 and pnpm 11 and a full install. The tests ran in a small scratch install on Node 22, and `tsc --strict --noUncheckedIndexedAccess --exactOptionalPropertyTypes` passes on `src/`. `pnpm-lock.yaml` is unchanged because the lockfile was not regenerated; run `pnpm install` before `pnpm run hygiene`.
