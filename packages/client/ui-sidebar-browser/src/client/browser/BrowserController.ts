@@ -28,6 +28,8 @@ export interface BrowserControllerOptions {
   readonly openTab: (url: string) => void
   /** Receives annotations for the owning Session's composer; returns false when it cannot accept them. */
   readonly annotationSink?: (annotation: BrowserAnnotation) => boolean
+  /** Forwards Take over / Hand back to the Host that gates the agent's browser tools. Absent when the Host plugin is not loaded. */
+  readonly hostDriver?: (driver: 'agent' | 'human') => void
 }
 
 /** Owns input validation and page lifetime without inspecting the carrier type. */
@@ -80,9 +82,12 @@ export class BrowserController implements HostObservable<BrowserControllerState>
   }
 
   /** @returns whether this carrier can share the tab with the agent. */
-  get handoffAvailable(): boolean { return this.page.frame.handoff !== undefined }
+  get handoffAvailable(): boolean { return this.page.frame.handoff !== undefined || this.options.hostDriver !== undefined }
   /** @param driver - `human` takes over; `agent` hands back. */
-  setDriver(driver: 'agent' | 'human'): void { this.page.frame.handoff?.setDriver(driver) }
+  setDriver(driver: 'agent' | 'human'): void {
+    this.page.frame.handoff?.setDriver(driver)
+    this.options.hostDriver?.(driver)
+  }
   /** @param on - annotator visibility. */
   setAnnotating(on: boolean): void { this.page.frame.handoff?.setAnnotating(on) }
 
@@ -193,6 +198,12 @@ export interface BrowserMountRequest {
   readonly openTab: (url: string) => void
 }
 
+/** Optional per-Session callbacks supplied by the composition. */
+export interface BrowserSessionHooks {
+  readonly annotationSink?: (annotation: BrowserAnnotation) => boolean
+  readonly hostDriver?: (driver: 'agent' | 'human') => void
+}
+
 /** Plain Slot callbacks and a framework-bound state source, not a desktop protocol. */
 export interface BrowserInjected {
   readonly keyedHooks: {
@@ -232,7 +243,7 @@ export interface BrowserInjected {
  * @returns tab callbacks.
  */
 export function createBrowserControllers(actions: BoundActions<BrowserStore>, createPage: BrowserPageFactory,
-  isTabOpen: (tabId: TabId) => boolean, annotationSink?: (annotation: BrowserAnnotation) => boolean): BrowserInjected {
+  isTabOpen: (tabId: TabId) => boolean, hooks: BrowserSessionHooks = {}): BrowserInjected {
   let currentActions = actions
   const controllers = new Map<TabId, {
     readonly signal: AbortSignal
@@ -252,7 +263,8 @@ export function createBrowserControllers(actions: BoundActions<BrowserStore>, cr
           void held.controller.dispose()
         }
         const created = new BrowserController({ ...request, actions: currentActions, createPage,
-          ...(annotationSink === undefined ? {} : { annotationSink }) })
+          ...(hooks.annotationSink === undefined ? {} : { annotationSink: hooks.annotationSink }),
+          ...(hooks.hostDriver === undefined ? {} : { hostDriver: hooks.hostDriver }) })
         const forget = (): void => {
           controllers.delete(tabId)
           // Plugin unload also aborts occurrences; only layout removal deletes saved navigation.
