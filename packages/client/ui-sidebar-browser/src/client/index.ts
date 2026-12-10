@@ -15,7 +15,8 @@ import { createIframePage } from './pages.ts'
 import { createElectronPage } from './electron/pages.ts'
 import type { DesktopBrowserBridge } from '../types.ts'
 import { browserWorkspace } from './electron/workspace.ts'
-import type { BrowserAnnotation } from './browser/BrowserFrame.ts'
+import type { BrowserSessionHooks } from './browser/BrowserController.ts'
+import browserHandoffRemote from '@deepseek-ai/dsh-experimental-browser-handoff/remote'
 import type { BrowserPageFactory } from './browser/BrowserPage.ts'
 import { BROWSER_ID, browserDefinition } from './definition.tsx'
 import { en, ja, es, fr, de, ru, pt, zh } from './locales.ts'
@@ -74,8 +75,22 @@ export function apply(ctx: Context): void {
   const desktop = carrier?.protocolVersion === 1 ? carrier.browser : undefined
   ctx.effect(() => ctx.locale.register(namespace, { zh, en, ja, es, fr, de, ru, pt }), 'ui-sidebar-browser.copy')
   ctx.effect(() => ctx.sidebarRightTabs.register({ ...browserDefinition(t), keepMounted: desktop !== undefined }), 'ui-sidebar-browser.type')
+  // The Host guard plugin is optional. When its Remote cannot be mounted, Take over only affects the local guest.
+  let hostHandoff: { setDriver(request: { sessionId: string, driver: 'agent' | 'human' }): Promise<unknown> } | undefined
+  ctx.inject(['remote'], (scope) => {
+    const mounted = scope.remote.$mount(browserHandoffRemote).then((dispose) => {
+      hostHandoff = (scope.remote as unknown as { browserHandoff?: typeof hostHandoff }).browserHandoff
+      return dispose
+    }, () => undefined)
+    scope.effect(() => async () => { hostHandoff = undefined; await (await mounted)?.() }, 'ui-sidebar-browser.handoff-remote')
+  })
+  const hostDriverFor = (sessionId: string): ((driver: 'agent' | 'human') => void) | undefined => {
+    return (driver) => {
+      void hostHandoff?.setDriver({ sessionId, driver }).catch((error: unknown) => { console.error('Browser hand-off Host call failed', error) })
+    }
+  }
   const installFrames = (scope: Context, factory: (sessionId: BrowserBodyProps['sessionId']) => BrowserPageFactory,
-    sink?: (sessionId: BrowserBodyProps['sessionId']) => (annotation: BrowserAnnotation) => boolean): void => {
+    hooks?: (sessionId: BrowserBodyProps['sessionId']) => BrowserSessionHooks): void => {
     const controllers = new Map<BrowserBodyProps['sessionId'], BrowserInjected>()
     scope.effect(() => async () => {
       const pending = [...controllers.values()].map(controller => controller.dispose())
@@ -91,24 +106,27 @@ export function apply(ctx: Context): void {
           return existing
         }
         const controller = createBrowserControllers(actions, factory(sessionId), tabId =>
-          openTabs.getSnapshot().some(tab => tab.sessionId === sessionId && tab.tabId === tabId), sink?.(sessionId))
+          openTabs.getSnapshot().some(tab => tab.sessionId === sessionId && tab.tabId === tabId), hooks?.(sessionId))
         controllers.set(sessionId, controller)
         return controller
       },
     }, BrowserBody)), 'ui-sidebar-browser.body')
   }
-  if (desktop === undefined) installFrames(ctx, () => createIframePage)
+  if (desktop === undefined) installFrames(ctx, () => createIframePage, sessionId => ({ hostDriver: hostDriverFor(sessionId) }))
   else ctx.inject(['workspaces', 'sessions', 'conversation'], (scope) => {
     installFrames(scope, sessionId => options => createElectronPage(options, desktop,
       signal => browserWorkspace(scope.workspaces.list, sessionId, signal)),
-    // Annotations enter the Session's composer as one atomic quote: readable chip, full bounded packet on send.
-    sessionId => (annotation) => {
-      const binding = scope.sessions.binding(sessionId)
-      if (binding === undefined) return false
-      const input = scope.conversation.input.for(binding.ctx)
-      if (!input.canInsertReferences()) return false
-      return input.insertQuote(annotation.text, { label: annotation.label, title: annotation.title, body: annotation.comment })
-    })
+    sessionId => ({
+      // Annotations enter the Session's composer as one atomic quote: readable chip, full bounded packet on send.
+      annotationSink: (annotation) => {
+        const binding = scope.sessions.binding(sessionId)
+        if (binding === undefined) return false
+        const input = scope.conversation.input.for(binding.ctx)
+        if (!input.canInsertReferences()) return false
+        return input.insertQuote(annotation.text, { label: annotation.label, title: annotation.title, body: annotation.comment })
+      },
+      hostDriver: hostDriverFor(sessionId),
+    }))
   })
   ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab.title', () => ctx.slots.register({
     name: 'sidebar.right.pane.tab.title', key: BROWSER_ID, store,

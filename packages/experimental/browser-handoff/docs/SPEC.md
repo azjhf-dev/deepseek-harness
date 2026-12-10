@@ -34,5 +34,5 @@ Status: **done** = in this package and tested; **core** = logic done, no UI; **t
 ## Next build steps, in order
 
 1. Build and run the desktop app on Node 24 and fix whatever the blind wiring breaks.
-2. Add the control route from the Sidebar toolbar to the Host registry (`getHostGuard()`), so Take over and Hand back reach the plugin that now gates the agent's tool calls. The Host plugin (`src/host.ts`) is written, unverified.
+2. Add the control route from the Sidebar toolbar to the Host registry (`getHostGuard()`), so Take over and Hand back reach the plugin that now gates the agent's tool calls. The Host plugin (`src/host.ts`) and the Remote route (`src/remote.ts`, `ui-sidebar-browser` client call) are now written, unverified. What remains is building them.
 3. Screenshot masking for sign-in and payment frames; agent cursor; recordings.

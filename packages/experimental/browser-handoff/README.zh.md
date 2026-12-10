@@ -79,7 +79,7 @@ DSH_BROWSER_EXECUTABLE=/usr/bin/google-chrome pnpm vitest run packages/experimen
 ## Known limits
 
 - **桌面接线是盲写的。** 主进程模块（`apps/desktop/src/browser-handoff-main.ts`）、IPC 通道、preload 桥、`ui-sidebar-browser` 的 frame/controller/工具栏/输入框接收端，以及每种语言四个语言键都已作为源码存在，但从未编译或运行：仓库需要 Node 24、pnpm 11 和完整安装，而这里没有可启动的桌面应用。只有核心包和 CDP 适配器（针对真实 Chrome）经过测试。首次真实构建时预期会有类型或 lint 错误。新的语言键在 ja/es/fr/de/ru/pt 和 zh 中为机器翻译，需要母语者检查。
-- **智能体门禁已写好，但尚未与人类侧连接。** Host 插件会拒绝工具调用并传递交还备注，但目前没有任何代码在 Host 注册表上调用 `takeOver`/`handBack`：侧栏工具栏修改的是桌面主进程的注册表，那是另一个进程。缺少的部分是从工具栏到 `getHostGuard()` 的控制路由。`allowSubagents` 可以配置，但所有调用方都被当作主智能体。
+- **工具栏到 Host 的路由已写好，但从未构建。** `src/remote.ts` 是一个 Typert Remote 服务（`ctx.remote.browserHandoff`，方法为 `setDriver` 和 `getState`），作用于守卫所读取的同一个注册表。`ui-sidebar-browser` 挂载其生成的 `/remote` 客户端，并在“接管 / 交还”时调用它。未验证之处：Typert 生成器必须能找到该服务（可能需要从包入口导出，且 `lib/typert.*` 文件在构建时生成）；`ctx.remote.$mount` 的调用方式仿照 `api-remotes`；两个插件都没有加入任何 bundle 的 `cordis.patch.yml`（要启用，请把 `@deepseek-ai/dsh-experimental-browser-handoff/host` 和 `.../remote-service` 加入某个 Host bundle）。交还目前不带备注（工具栏没有文本框）。在 Web 载体上，“标注”按钮会显示但不起作用。`allowSubagents` 可以配置，但所有调用方都被当作主智能体。
 - **依赖修改需要刷新锁文件。** `apps/desktop` 和 `ui-sidebar-browser` 新增了工作区依赖（本包和 `ui-conversation`）。`pnpm-lock.yaml` 未改动。
 - **未使用 Creator 模式构建。** Creator 模式需要 DeepSeek API key 和运行中的应用。本包按仓库约定和 `dsh-doc` skill 的插件指引手写而成。
 - **未在完整单体仓库中运行。** 仓库需要 Node 24、pnpm 11 和完整安装。测试在 Node 22 的小型临时安装中运行，`tsc --strict --noUncheckedIndexedAccess --exactOptionalPropertyTypes` 对 `src/` 通过。由于没有重新生成锁文件，`pnpm-lock.yaml` 未改动；运行 `pnpm run hygiene` 前请先执行 `pnpm install`。
