@@ -37,10 +37,10 @@ export type SidebarBrowserKey = keyof typeof zh
 
 /** English dictionary with the same keys. */
 export const en = {
-  'handoff.takeOver': 'Take over',
-  'handoff.handBack': 'Hand back to agent',
-  'handoff.annotate': 'Annotate page elements',
-  'handoff.held': 'You are driving this tab. Agent clicks and typing are paused.',
+  'handoff.takeOver': '引き継ぐ',
+  'handoff.handBack': 'エージェントに戻す',
+  'handoff.annotate': 'ページ要素に注釈を付ける',
+  'handoff.held': 'このタブはあなたが操作中です。エージェントのクリックと入力は停止しています。',
   'type.label': 'Browser',
   'guide.title': 'Browser',
   'guide.description': 'Browse web pages',
@@ -78,10 +78,10 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
 
 /** Japanese copy, checked against the English keys. */
 export const ja = {
-  'handoff.takeOver': 'Take over',
-  'handoff.handBack': 'Hand back to agent',
-  'handoff.annotate': 'Annotate page elements',
-  'handoff.held': 'You are driving this tab. Agent clicks and typing are paused.',
+  'handoff.takeOver': 'Tomar el control',
+  'handoff.handBack': 'Devolver al agente',
+  'handoff.annotate': 'Anotar elementos de la página',
+  'handoff.held': 'Tú controlas esta pestaña. Los clics y la escritura del agente están en pausa.',
   'type.label': 'ブラウザ',
   'guide.title': 'ブラウザ',
   'guide.description': 'Webページを閲覧',
@@ -112,10 +112,10 @@ export const ja = {
 
 /** Spanish dictionary, checked against the English keys. */
 export const es = {
-  'handoff.takeOver': 'Take over',
-  'handoff.handBack': 'Hand back to agent',
-  'handoff.annotate': 'Annotate page elements',
-  'handoff.held': 'You are driving this tab. Agent clicks and typing are paused.',
+  'handoff.takeOver': 'Prendre la main',
+  'handoff.handBack': 'Rendre la main à l\'agent',
+  'handoff.annotate': 'Annoter des éléments de la page',
+  'handoff.held': 'Vous pilotez cet onglet. Les clics et la saisie de l\'agent sont suspendus.',
   'type.label': 'Navegador',
   'guide.title': 'Navegador',
   'guide.description': 'Navegar por páginas web',
@@ -146,10 +146,10 @@ export const es = {
 
 /** French dictionary, checked against the English keys. */
 export const fr = {
-  'handoff.takeOver': 'Take over',
-  'handoff.handBack': 'Hand back to agent',
-  'handoff.annotate': 'Annotate page elements',
-  'handoff.held': 'You are driving this tab. Agent clicks and typing are paused.',
+  'handoff.takeOver': 'Übernehmen',
+  'handoff.handBack': 'An den Agenten zurückgeben',
+  'handoff.annotate': 'Seitenelemente annotieren',
+  'handoff.held': 'Du steuerst diesen Tab. Klicks und Eingaben des Agenten sind pausiert.',
   'type.label': 'Navigateur',
   'guide.title': 'Navigateur',
   'guide.description': 'Parcourir les pages Web',
@@ -180,10 +180,10 @@ export const fr = {
 
 /** German dictionary, checked against the English keys. */
 export const de = {
-  'handoff.takeOver': 'Take over',
-  'handoff.handBack': 'Hand back to agent',
-  'handoff.annotate': 'Annotate page elements',
-  'handoff.held': 'You are driving this tab. Agent clicks and typing are paused.',
+  'handoff.takeOver': 'Перехватить управление',
+  'handoff.handBack': 'Вернуть агенту',
+  'handoff.annotate': 'Аннотировать элементы страницы',
+  'handoff.held': 'Вы управляете этой вкладкой. Клики и ввод агента приостановлены.',
   'type.label': 'Browser',
   'guide.title': 'Browser',
   'guide.description': 'Durchsuchen Sie Webseiten',
@@ -214,10 +214,10 @@ export const de = {
 
 /** Russian dictionary, checked against the English keys. */
 export const ru = {
-  'handoff.takeOver': 'Take over',
-  'handoff.handBack': 'Hand back to agent',
-  'handoff.annotate': 'Annotate page elements',
-  'handoff.held': 'You are driving this tab. Agent clicks and typing are paused.',
+  'handoff.takeOver': 'Assumir o controle',
+  'handoff.handBack': 'Devolver ao agente',
+  'handoff.annotate': 'Anotar elementos da página',
+  'handoff.held': 'Você está controlando esta aba. Os cliques e a digitação do agente estão pausados.',
   'type.label': 'Браузер',
   'guide.title': 'Браузер',
   'guide.description': 'Просмотр веб-страниц',
