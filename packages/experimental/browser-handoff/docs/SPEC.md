@@ -34,5 +34,5 @@ Status: **done** = in this package and tested; **core** = logic done, no UI; **t
 ## Next build steps, in order
 
 1. Build and run the desktop app on Node 24 and fix whatever the blind wiring breaks.
-2. Gate the agent: attach its Playwright MCP to the Sidebar guest (needs a CDP endpoint decision), wrap tool calls with `guardBrowserTool`, call `beginTurn` at agent turn start, and append the hand-back note on the next turn.
+2. Add the control route from the Sidebar toolbar to the Host registry (`getHostGuard()`), so Take over and Hand back reach the plugin that now gates the agent's tool calls. The Host plugin (`src/host.ts`) is written, unverified.
 3. Screenshot masking for sign-in and payment frames; agent cursor; recordings.
