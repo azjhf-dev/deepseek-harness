@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-`dsh-web-fetch-firecrawl-local` lets models fetch pages through [Firecrawl Local](https://docs.firecrawl.dev/quickstarts/firecrawl-local), a single binary that scrapes, renders JavaScript in the machine's own Chrome, and cleans pages into markdown on the host it runs on. Choose it when a deployment wants a self-hosted reader that handles JavaScript-heavy pages without a Firecrawl account; it needs a running `firecrawl-local serve` and is heavier than the anonymous HTTP fetcher. Run the server with `FIRECRAWL_CLOUD=off` for fully local operation: this provider refuses cloud-served pages by default.
+`dsh-web-fetch-firecrawl-local` lets models fetch pages through [Firecrawl Local](https://docs.firecrawl.dev/quickstarts/firecrawl-local), a single binary that scrapes, renders JavaScript in the machine's own Chrome, and cleans pages into markdown on the host it runs on. Choose it when a deployment wants a self-hosted reader that handles JavaScript-heavy pages without a Firecrawl account; it needs a running `firecrawl-local serve` and is heavier than the anonymous HTTP fetcher. Run the server with `FIRECRAWL_CLOUD=off` for fully local operation — that server-side setting is the control that keeps URLs on the machine; this provider only detects and rejects a cloud-served response after the fact.
 
 ## Table of Contents
 
@@ -64,7 +64,7 @@ Chrome or Chromium on the same machine unlocks JavaScript rendering; without it 
 
 ### The cloud-fallback contract
 
-Firecrawl Local forwards three things to Firecrawl Cloud: search, Alexandria data providers, and pages that refuse both its plain fetch and its local browser. A cloud-fetched page carries `"source": "firecrawl-cloud"` in its response metadata. With `FIRECRAWL_CLOUD=off` the server never makes that hand-off; this provider checks the metadata anyway and fails a cloud-served page as `WEB_CLOUD_FALLBACK` unless `allowCloudFallback` is set, so the local-only contract holds even against a misconfigured server.
+Firecrawl Local forwards three things to Firecrawl Cloud: search, Alexandria data providers, and pages that refuse both its plain fetch and its local browser. A cloud-fetched page carries `"source": "firecrawl-cloud"` in its response metadata. `FIRECRAWL_CLOUD=off` on the server is the control: with it, the server never makes that hand-off. This provider also checks the response metadata and fails a cloud-served page as `WEB_CLOUD_FALLBACK` unless `allowCloudFallback` is set — a detection tripwire, not containment, because by the time the response arrives the server has already sent the URL to Firecrawl Cloud. If the tripwire fires, the fix is the server's environment, not the rejected response.
 
 ### Failures and recovery
 

@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-`dsh-web-fetch-firecrawl-local` 让模型通过 [Firecrawl Local](https://docs.firecrawl.dev/quickstarts/firecrawl-local) 抓取页面。Firecrawl Local 是单个二进制文件，在其运行的主机上完成抓取、用本机 Chrome 渲染 JavaScript，并把页面清理为 markdown。当部署希望有一个能处理 JavaScript 密集页面、且不需要 Firecrawl 账户的自托管阅读器时选择它；它需要运行中的 `firecrawl-local serve`，且比匿名 HTTP 抓取器更重。用 `FIRECRAWL_CLOUD=off` 运行服务器可实现完全本地运行：此提供程序默认拒绝由云端抓取的页面。
+`dsh-web-fetch-firecrawl-local` 让模型通过 [Firecrawl Local](https://docs.firecrawl.dev/quickstarts/firecrawl-local) 抓取页面。Firecrawl Local 是单个二进制文件，在其运行的主机上完成抓取、用本机 Chrome 渲染 JavaScript，并把页面清理为 markdown。当部署希望有一个能处理 JavaScript 密集页面、且不需要 Firecrawl 账户的自托管阅读器时选择它；它需要运行中的 `firecrawl-local serve`，且比匿名 HTTP 抓取器更重。用 `FIRECRAWL_CLOUD=off` 运行服务器可实现完全本地运行——该服务器端设置才是把 URL 留在本机的控制手段；此提供程序只能在事后检测并拒绝云端抓取的响应。
 
 ## 目录
 
@@ -64,7 +64,7 @@ FIRECRAWL_CLOUD=off firecrawl-local serve        # http://127.0.0.1:3002
 
 ### 云端回退契约
 
-Firecrawl Local 把三类请求转发给 Firecrawl Cloud：搜索、Alexandria 数据提供程序，以及纯抓取和本地浏览器都被拒绝的页面。云端抓取的页面在响应元数据中带有 `"source": "firecrawl-cloud"`。使用 `FIRECRAWL_CLOUD=off` 时服务器绝不会进行这种移交；此提供程序仍会检查元数据，除非设置了 `allowCloudFallback`，否则云端抓取的页面以 `WEB_CLOUD_FALLBACK` 失败，因此即使服务器配置错误，纯本地契约依然成立。
+Firecrawl Local 把三类请求转发给 Firecrawl Cloud：搜索、Alexandria 数据提供程序，以及纯抓取和本地浏览器都被拒绝的页面。云端抓取的页面在响应元数据中带有 `"source": "firecrawl-cloud"`。服务器端的 `FIRECRAWL_CLOUD=off` 才是控制手段：有了它，服务器绝不会进行这种移交。此提供程序还会检查响应元数据，除非设置了 `allowCloudFallback`，否则云端抓取的页面以 `WEB_CLOUD_FALLBACK` 失败——这是检测报警，不是遏制，因为当响应到达时，服务器已经把 URL 发给了 Firecrawl Cloud。如果报警触发，要修复的是服务器的环境，而不是被拒绝的响应。
 
 ### 失败与恢复
 

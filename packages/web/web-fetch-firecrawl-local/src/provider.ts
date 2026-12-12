@@ -5,8 +5,10 @@
  * own Chrome, and markdown cleanup all run locally; no API key is needed for
  * the local routes. Run the server with `FIRECRAWL_CLOUD=off` so a page that
  * refuses the local machine fails instead of falling back to Firecrawl Cloud;
- * this provider double-checks that at the response layer and refuses
- * cloud-served pages unless `allowCloudFallback` is set.
+ * that server-side setting is the control. This provider additionally rejects
+ * a cloud-served response unless `allowCloudFallback` is set — a detection
+ * tripwire only, since the server has already sent the URL to Firecrawl
+ * Cloud by the time the response arrives.
  * @module @deepseek-ai/dsh-web-fetch-firecrawl-local/provider
  */
 
@@ -46,8 +48,10 @@ export interface FirecrawlLocalFetchOptions {
   /**
    * Accept a page Firecrawl Cloud fetched as the blocked-page fallback
    * (`"source": "firecrawl-cloud"` in the response metadata). Defaults to
-   * false: the deployment contract is local-only, so a cloud-served page
-   * fails loudly instead of leaking the URL to Firecrawl Cloud.
+   * false, so a cloud-served page fails loudly and the leak gets noticed.
+   * This check cannot prevent the disclosure — the server already sent the
+   * URL to Firecrawl Cloud before responding; `FIRECRAWL_CLOUD=off` on the
+   * server is the control.
    */
   allowCloudFallback: boolean
 }
