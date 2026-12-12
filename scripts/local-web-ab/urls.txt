@@ -1,0 +1,12 @@
+# Ordinary public pages for the local-reader A/B. One URL per line.
+# Keep this list to pages that allow being read; no bot-protection or login walls.
+https://example.com/
+https://en.wikipedia.org/wiki/Transformer_(deep_learning_architecture)
+https://news.ycombinator.com/
+https://github.com/deepseek-ai/deepseek-harness
+https://docs.firecrawl.dev/quickstarts/firecrawl-local
+https://docs.searxng.org/dev/search_api.html
+https://jina.ai/reader
+https://www.rfc-editor.org/rfc/rfc9110
+https://react.dev/reference/react
+https://developer.mozilla.org/en-US/docs/Web/HTTP/Status

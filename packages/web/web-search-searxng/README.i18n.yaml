@@ -1,0 +1,46 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/web/web-search-searxng/README.md
+/:
+  en: 3413507b702a970d
+  zh: be6b56d2e54a9614
+/deepseek-ai-dsh-web-search-searxng:
+  en: bbd2343526932028
+  zh: 9c036d33c506b6a9
+/deepseek-ai-dsh-web-search-searxng/summary:
+  en: 6587878db9e07776
+  zh: 63396e5586de7813
+/deepseek-ai-dsh-web-search-searxng/table-of-contents:
+  en: 61d6a612b261a201
+  zh: 559de9abd6bf1466
+/deepseek-ai-dsh-web-search-searxng/use-this-package:
+  en: ed7eacb6170940e6
+  zh: 2f221e9952234d5b
+/deepseek-ai-dsh-web-search-searxng/use-this-package/when-to-choose-it:
+  en: 563a8b3a2a8c4012
+  zh: 77c37720a76d0a01
+/deepseek-ai-dsh-web-search-searxng/use-this-package/minimal-configuration:
+  en: 484da091b574b603
+  zh: a7a28ea9165390c8
+/deepseek-ai-dsh-web-search-searxng/use-this-package/searxng-setup:
+  en: 2f18cd299baf3cc4
+  zh: 1f1dc149bec980ad
+/deepseek-ai-dsh-web-search-searxng/use-this-package/failures-and-recovery:
+  en: 510c481cf50514aa
+  zh: 17973d2c653f7ab2
+/deepseek-ai-dsh-web-search-searxng/understand-the-implementation:
+  en: 42b15ac6321706aa
+  zh: cfcb757213648bd9
+/deepseek-ai-dsh-web-search-searxng/understand-the-implementation/source-map:
+  en: 62c164b5ef1a6b5a
+  zh: 5549c9c73772fb2b
+/deepseek-ai-dsh-web-search-searxng/understand-the-implementation/search-flow:
+  en: 976d85c48a8b7293
+  zh: 0d2c69bdd06d475e
+/deepseek-ai-dsh-web-search-searxng/further-exploration:
+  en: 5c7f2ef2c0e8fda4
+  zh: c0247e55b05990d5
+/deepseek-ai-dsh-web-search-searxng/known-limitations-and-deferred-work:
+  en: b465684e98425d3b
+  zh: 4b434fac15e8ae23

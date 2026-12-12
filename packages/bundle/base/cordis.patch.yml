@@ -518,6 +518,27 @@
     - id: web-fetch-http
       name: '@deepseek-ai/dsh-web-fetch-http'
 
+    # Opt-in self-hosted web stack (branch build/searxng-firecrawl-local; see
+    # docs in each package's README): SearXNG for search, Firecrawl Local or a
+    # self-hosted Jina Reader for fetch. All three stay disabled until a
+    # profile flips them on and pins the seam, e.g. `searchProvider: searxng`,
+    # `fetchProvider: firecrawl-local` (or `jina-reader`) on the `web` row.
+    # searxng expects an instance with the JSON format on :8888 (the
+    # sharp-search container provides one); firecrawl-local expects
+    # `FIRECRAWL_CLOUD=off firecrawl-local serve` on :3002; jina-reader expects
+    # the OSS Reader image on :3000.
+    - id: web-search-searxng
+      name: '@deepseek-ai/dsh-web-search-searxng'
+      disabled: true
+
+    - id: web-fetch-firecrawl-local
+      name: '@deepseek-ai/dsh-web-fetch-firecrawl-local'
+      disabled: true
+
+    - id: web-fetch-jina-reader
+      name: '@deepseek-ai/dsh-web-fetch-jina-reader'
+      disabled: true
+
     - id: tool-web
       name: '@deepseek-ai/dsh-tool-web'
       config:

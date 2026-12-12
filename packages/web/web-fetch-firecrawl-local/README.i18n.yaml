@@ -1,0 +1,49 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/web/web-fetch-firecrawl-local/README.md
+/:
+  en: ddcefb8b3f462fb2
+  zh: eb447fa70be88523
+/deepseek-ai-dsh-web-fetch-firecrawl-local:
+  en: ac286ea6be15e060
+  zh: 736ca13212758c8a
+/deepseek-ai-dsh-web-fetch-firecrawl-local/summary:
+  en: f6d7331bd3372a55
+  zh: 02565fe27cd2fdbd
+/deepseek-ai-dsh-web-fetch-firecrawl-local/table-of-contents:
+  en: 61d6a612b261a201
+  zh: 559de9abd6bf1466
+/deepseek-ai-dsh-web-fetch-firecrawl-local/use-this-package:
+  en: c372256a4cc89286
+  zh: 4e10a4b114e486d8
+/deepseek-ai-dsh-web-fetch-firecrawl-local/use-this-package/when-to-choose-it:
+  en: f01d9d3864b98d3f
+  zh: 20d0014eaa2f362f
+/deepseek-ai-dsh-web-fetch-firecrawl-local/use-this-package/minimal-configuration:
+  en: a4dc9833ee6fb9b7
+  zh: 2861bc3b475abcbd
+/deepseek-ai-dsh-web-fetch-firecrawl-local/use-this-package/server-setup:
+  en: a648cd57561303e9
+  zh: 890580c3483d0854
+/deepseek-ai-dsh-web-fetch-firecrawl-local/use-this-package/the-cloud-fallback-contract:
+  en: e4fbc44c7ae1de73
+  zh: 6f02af6adff8e694
+/deepseek-ai-dsh-web-fetch-firecrawl-local/use-this-package/failures-and-recovery:
+  en: c5ead81465ba258b
+  zh: 41fd1dd8a74d9dee
+/deepseek-ai-dsh-web-fetch-firecrawl-local/understand-the-implementation:
+  en: 42b15ac6321706aa
+  zh: cfcb757213648bd9
+/deepseek-ai-dsh-web-fetch-firecrawl-local/understand-the-implementation/source-map:
+  en: 4d60c842628a4e69
+  zh: 2b6a9f6a9bd090a9
+/deepseek-ai-dsh-web-fetch-firecrawl-local/understand-the-implementation/fetch-flow:
+  en: 9e9dad16c40c97bb
+  zh: 83e393d9ae0deb71
+/deepseek-ai-dsh-web-fetch-firecrawl-local/further-exploration:
+  en: 65823c7cf2aa2b16
+  zh: 751f105e48b043d3
+/deepseek-ai-dsh-web-fetch-firecrawl-local/known-limitations-and-deferred-work:
+  en: 6e0d194dee582b98
+  zh: fdbf57bd4ece65d7

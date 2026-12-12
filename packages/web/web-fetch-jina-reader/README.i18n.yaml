@@ -1,0 +1,46 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/web/web-fetch-jina-reader/README.md
+/:
+  en: f64e1e5e7d292d72
+  zh: 33ee26fd0bb5789b
+/deepseek-ai-dsh-web-fetch-jina-reader:
+  en: 86aff8eb2f705307
+  zh: be5a9cb5368dd8a5
+/deepseek-ai-dsh-web-fetch-jina-reader/summary:
+  en: d32a31474b62b227
+  zh: 413e4faeeee8cf4a
+/deepseek-ai-dsh-web-fetch-jina-reader/table-of-contents:
+  en: 61d6a612b261a201
+  zh: 559de9abd6bf1466
+/deepseek-ai-dsh-web-fetch-jina-reader/use-this-package:
+  en: bda4ee8db75cbbc7
+  zh: 4b6aef76ef73a469
+/deepseek-ai-dsh-web-fetch-jina-reader/use-this-package/when-to-choose-it:
+  en: db3e3ed0d873c53e
+  zh: 03d746e4c4852a5b
+/deepseek-ai-dsh-web-fetch-jina-reader/use-this-package/minimal-configuration:
+  en: 578fc3bcdd8d6786
+  zh: 3ce05c3059083fe5
+/deepseek-ai-dsh-web-fetch-jina-reader/use-this-package/server-setup:
+  en: fb4376eee6a90374
+  zh: 191b6ae91ac9dabe
+/deepseek-ai-dsh-web-fetch-jina-reader/use-this-package/failures-and-recovery:
+  en: 326b9023e0d54167
+  zh: 8cec2fe4cfa63133
+/deepseek-ai-dsh-web-fetch-jina-reader/understand-the-implementation:
+  en: 42b15ac6321706aa
+  zh: cfcb757213648bd9
+/deepseek-ai-dsh-web-fetch-jina-reader/understand-the-implementation/source-map:
+  en: 8338f319e7c23734
+  zh: 57afdef0ab9c4b24
+/deepseek-ai-dsh-web-fetch-jina-reader/understand-the-implementation/fetch-flow:
+  en: 2ed463c8a492d550
+  zh: 1a95ef54d8c5e41e
+/deepseek-ai-dsh-web-fetch-jina-reader/further-exploration:
+  en: 5c7f2ef2c0e8fda4
+  zh: c0247e55b05990d5
+/deepseek-ai-dsh-web-fetch-jina-reader/known-limitations-and-deferred-work:
+  en: 1950882d4045cba0
+  zh: df286f2ebf1e80d9
